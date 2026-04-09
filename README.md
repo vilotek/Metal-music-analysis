@@ -22,6 +22,11 @@ metal-spotify-analysis/
 ├── scripts/ # EDA_Metal_Music.Rmd (R Markdown source file)
 ├── output/ # EDA_Metal_Music.html (rendered report)
 
+## Viewing the Report
+
+The full analysis is available as an HTML report in the `output/` folder.  
+To view it, download the file `output/EDA_Metal_Music.html` and open it in any web browser.
+
 ## How to Run
 
 1. Clone the repository.
