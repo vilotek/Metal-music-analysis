@@ -61,6 +61,9 @@ Classic Metal Dataset (https://www.kaggle.com/datasets/thebumpkin/900-classic-he
 
 It contains 922 tracks with their respective Spotify audio features.
 
+## License
+
+This project is licensed under the MIT License – see the [LICENSE](LICENSE) file for details.
 
 Author
 Kornel Kopek
