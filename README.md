@@ -17,10 +17,12 @@ The goal was to understand what makes metal sound like metal in the context of S
 - No single audio feature strongly predicts popularity. Success in metal appears to be driven by factors outside these quantitative descriptors.
 
 ## Repository Structure
+
 metal-spotify-analysis/
 ├── data/ # ClassicMetal.csv (source dataset)
-├── scripts/ # EDA_Metal_Music.Rmd (R Markdown source file)
-├── output/ # EDA_Metal_Music.html (rendered report)
+├── scripts/ # analysis.Rmd (R Markdown source file)
+├── output/ # analysis.html (rendered report)
+└── images/ # preview.png (screenshot of the report)
 
 ## Viewing the Report
 
@@ -40,7 +42,18 @@ Click Knit to generate the HTML report.
 
 The rendered report will appear in the output/ directory.
 
-Data Source
+## Preview
+
+### Release Trends
+![Release trends over time](images/preview1.png)
+
+### Artist Popularity
+![Artist populairy chart](images/preview2.png)
+
+### Distribution of Keys by Artist
+![Keys](images/preview3.png)
+
+## Data Source
 The dataset is publicly available on Kaggle:
 Classic Metal Dataset (https://www.kaggle.com/datasets/thebumpkin/900-classic-heavy-metal-tracks-with-spotify-data)
 
