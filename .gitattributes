@@ -1,0 +1,6 @@
+
+output/*.html linguist-generated=true
+output/*.html linguist-vendored=true
+
+*.Rmd linguist-language=R
+*.R linguist-language=R
