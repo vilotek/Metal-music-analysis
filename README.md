@@ -18,11 +18,13 @@ The goal was to understand what makes metal sound like metal in the context of S
 
 ## Repository Structure
 
+```
 metal-spotify-analysis/
 ├── data/ # ClassicMetal.csv (source dataset)
 ├── scripts/ # analysis.Rmd (R Markdown source file)
 ├── output/ # analysis.html (rendered report)
 └── images/ # preview.png (screenshot of the report)
+```
 
 ## Viewing the Report
 
@@ -51,7 +53,7 @@ The rendered report will appear in the output/ directory.
 ![Artist populairy chart](images/preview2.png)
 
 ### Distribution of Keys by Artist
-![Keys](images/preview3.png)
+![Keys by Artist](images/preview3.png)
 
 ## Data Source
 The dataset is publicly available on Kaggle:
