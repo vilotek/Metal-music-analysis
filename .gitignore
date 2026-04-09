@@ -1,8 +1,7 @@
-.Rproj.user
-.Rhistory
-.RData
-.Ruserdata
-*.Rproj
-*_cache/
-*_files/
+metal-spotify-analysis/**/*_cache/
+metal-spotify-analysis/**/*_files/
+metal-spotify-analysis/**/.Rhistory
+metal-spotify-analysis/**/.RData
+
 .DS_Store
+Thumbs.db
