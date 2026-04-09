@@ -19,11 +19,22 @@ The goal was to understand what makes metal sound like metal in the context of S
 ## Repository Structure
 
 ```
-metal-spotify-analysis/
-├── data/ # ClassicMetal.csv (source dataset)
-├── scripts/ # analysis.Rmd (R Markdown source file)
-├── output/ # analysis.html (rendered report)
-└── images/ # preview.png (screenshot of the report)
+├── .gitignore
+├── LICENSE
+├── README.md
+│
+└── metal-music-analysis/               
+    ├── .gitattributes                  
+    ├── data/
+    │   └── ClassicMetal.csv
+    ├── scripts/
+    │   └── EDA_Metal_Music.Rmd
+    ├── output/
+    │   └── EDA_Metal_Music.html
+    └── images/
+        ├── preview1.png
+        ├── preview2.png
+        └── preview3.png
 ```
 
 ## Viewing the Report
