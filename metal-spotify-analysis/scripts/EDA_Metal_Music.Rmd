@@ -1,0 +1,646 @@
+---
+title: "Exploratory Data Analysis of Heavy Metal Music on Spotify"
+author: "Kornel Kopek"
+output:
+  html_document:
+    theme: flatly
+    highlight: tango
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    df_print: paged
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo      = TRUE,
+  warning   = FALSE,
+  message   = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 5
+)
+```
+
+---
+
+# Introduction
+
+The dataset contains information derived from Spotify's audio analysis of tracks from various subgenres of heavy metal music. It comprises 922 tracks performed by leading metal artists and bands spanning several decades.
+
+The aim of this analysis is to investigate the sonic characteristics of metal music, explore release trends over time, and examine relationships between the audio features of individual recordings.
+
+---
+
+## Data Description
+
+#### Track Information
+- `Track` - Title of the track
+- `Artist` - Performer/band name
+- `Album` - Album on which the track appears
+- `Year` - Year of release
+- `Duration` - Track length in milliseconds
+- `Popularity` - Popularity index (0-100), calculated algorithmically and based largely on the total number of plays and recency of those plays. Tracks being played frequently now have higher popularity than those played heavily in the past
+
+#### Musical Features
+
+- `Time_Signature` - Meter of the track, specifying the number of beats per bar (e.g., 3 indicates 3/4 time, 4 indicates 4/4 time).
+- `Danceability` - Range 0 to 1 indicating how suitable the track is for dancing.
+- `Energy` - Range 0 to 1 measuring the track's intensity, dynamics, and activity.
+- `Key` - The key of the track, ranging from 0 to 11 mapping to standard pitch classes (e.g., 0 = C, 1 = C#, 11 = B).
+- `Loudness` - Overall loudness of the track in decibels (dB).
+- `Mode` - Modality of the track. 1 indicates major scale (happier, brighter), 0 indicates minor scale (sadder, more serious).
+- `Speechiness` -  Range 0 to 1 measuring the presence of spoken words (not sung vocals).
+- `Acousticness` - Range 0 to 1 measuring how acoustic the track is.
+- `Instrumentalness` -  Range 0 to 1 predicting whether a track contains no vocals.
+- `Liveness` - Range 0 to 1 detecting the presence of an audience. Values above 0.8 indicate a high probability the track was performed live.
+- `Valence` - Range 0 to 1 describing the musical positiveness conveyed by a track. High valence sounds more positive (happy, euphoric), low valence sounds more negative (sad, angry).
+- `Tempo` -  Speed of the track measured in Beats Per Minute (BPM).
+
+
+**Data Source:**
+
+The dataset is available on Kaggle: [Classic Metal Dataset](https://www.kaggle.com/datasets/thebumpkin/900-classic-heavy-metal-tracks-with-spotify-data)
+
+ **Important Note!!!**
+
+The metrics provided are relative to Spotify's **entire** catalog (not just metal tracks). For example, popularity reflects standing against all music on Spotify, and energy measures intensity relative to all genres on the platform.
+
+
+# Packages and Data
+
+```{r pakiety}
+library(dplyr)
+library(ggplot2)
+library(corrplot)
+library(knitr)
+library(kableExtra)
+library(scales)
+library(tidyr)
+library(forcats)
+library(mice)
+```
+
+```{r wczytanie}
+dane <- read.csv("../data/ClassicMetal.csv")
+
+# Transformations
+dane$Key           <- factor(dane$Key,
+                             levels = 0:11,
+                             labels = c("C","C#","D","D#","E","F","F#","G","G#","A","A#","B"))
+dane$Time_Signature <- as.factor(dane$Time_Signature)
+dane$Mode          <- factor(dane$Mode, levels = c(0, 1), labels = c("Minor", "Major"))
+dane$Duration      <- round(dane$Duration / 60000, 2)
+```
+
+```{r styl, echo=FALSE}
+
+kolory_mode <- c("Minor" = "#C0392B", "Major" = "#2980B9")
+
+theme_metal <- function() {
+  theme_minimal(base_size = 13) +
+    theme(
+      plot.title    = element_text(face = "bold", size = 14, margin = margin(b = 8)),
+      plot.subtitle = element_text(color = "grey40", size = 11, margin = margin(b = 12)),
+      axis.title    = element_text(size = 11),
+      legend.position = "bottom",
+      panel.grid.minor = element_blank(),
+      strip.text    = element_text(face = "bold")
+    )
+}
+```
+
+---
+
+# Data Overview and Quality
+
+```{r braki}
+md.pattern(dane, plot = FALSE)
+
+braki <- colSums(is.na(dane))
+cat("Number of missing values per column:\n")
+
+```
+
+```{r summary-table}
+dane %>%
+  select(Duration, Popularity, Energy, Danceability,
+         Loudness, Tempo, Valence, Speechiness) %>%
+  summary() %>%
+  kable(caption = "Descriptive statistics of selected numerical variables") %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"),
+                full_width = FALSE)
+```
+
+**Key Observations:**
+
+- The median energy is approximately 0.88 — metal tracks are extremely high-energy even compared to the entirety of Spotify.
+- Speechiness and Acousticness are heavily right-skewed — metal is predominantly an instrumental and loud genre.
+- There are outliers in Duration (a track over 23 minutes long).
+
+---
+
+# Release Trends
+
+## Number of Releases Over Time
+
+```{r histogram-year}
+dane %>%
+  ggplot(aes(x = Year)) +
+  geom_histogram(aes(y = after_stat(density)),
+                 binwidth = 2,
+                 fill = "#2C3E50", color = "white", alpha = 0.85) +
+  geom_density(color = "#E74C3C", linewidth = 1.2) +
+  scale_x_continuous(breaks = seq(1960, 2025, 5)) +
+  labs(
+    title    = "Density of Metal Track Releases Over Time",
+    subtitle = "Peaks observed in the 1980s and the turn of the 90s/2000s.",
+    x = "Year of Release", y = "Density"
+  ) +
+  theme_metal()
+```
+
+The genre experienced its greatest boom in the 1980s, followed by a resurgence around the turn of the millennium. In recent years, the number of new releases in this particular dataset has declined noticeably.
+
+However, does this mean that metal music is fading away?
+
+## Popularity vs Release Year
+
+```{r scatter-year-pop}
+dane %>%
+  group_by(Year) %>%
+  summarise(
+    mean_pop = mean(Popularity),
+    median_pop = median(Popularity),
+    n = n(),
+    .groups = "drop"
+  ) %>%
+  ggplot(aes(x = Year, y = mean_pop)) +
+  geom_point(aes(size = n), color = "#E74C3C", alpha = 0.75) +
+  geom_smooth(method = "loess", se = TRUE,
+              color = "#2C3E50", fill = "#BDC3C7", linewidth = 1) +
+  scale_size_continuous(range = c(2, 10), name = "Number of Tracks") +
+  labs(
+    title    = "Average Popularity by Release Year",
+    subtitle = "Point size = number of tracks released that year",
+    x = "Year of Release", y = "Average Popularity"
+  ) +
+  theme_metal()
+```
+
+The  trend line shows no strong correlation — the year of release does not determine current popularity. Classics from the 80s enjoy popularity comparable to newer releases.
+
+---
+
+# Artist Analysis
+
+## Top 15 Artists by Track Count
+
+```{r top-artists}
+top_artists <- dane %>%
+  count(Artist, sort = TRUE) %>%
+  head(15) %>%
+  pull(Artist)
+
+dane %>%
+  filter(Artist %in% top_artists) %>%
+  count(Artist) %>%
+  mutate(Artist = fct_reorder(Artist, n)) %>%
+  ggplot(aes(x = n, y = Artist)) +
+  geom_col(fill = "#2C3E50", alpha = 0.85) +
+  geom_text(aes(label = n), hjust = -0.2, size = 3.5) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  labs(title = "Top 15 Artists — Number of Tracks in Dataset",
+       x = "Number of Tracks", y = NULL) +
+  theme_metal()
+```
+
+## Artist Popularity — Statistics
+
+```{r artist-stats}
+dane %>%
+  filter(Artist %in% top_artists) %>%
+  group_by(Artist) %>%
+  summarise(
+    `Number of Tracks` = n(),
+    `Avg. Popularity`  = round(mean(Popularity), 1),
+    `Med. Popularity`  = round(median(Popularity), 1),
+    `Avg. Energy`      = round(mean(Energy), 3),
+    `Avg. Tempo (BPM)` = round(mean(Tempo), 1),
+    `Avg. Length (min)`= round(mean(Duration), 2),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(`Avg. Popularity`)) %>%
+  kable(caption = "Statistics for Top 15 Artists (sorted by popularity)") %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"),
+                full_width = TRUE)
+```
+
+## Artist Popularity — Distribution
+
+```{r boxplot-popularity}
+dane %>%
+  filter(Artist %in% top_artists) %>%
+  mutate(Artist = fct_reorder(Artist, Popularity, median)) %>%
+  ggplot(aes(x = Popularity, y = Artist)) +
+  geom_boxplot(fill = "#2C3E50", color = "#ECF0F1",
+               outlier.color = "#E74C3C", outlier.size = 2,
+               alpha = 0.85) +
+  labs(
+    title    = "Popularity Distribution — Top 15 Artists",
+    subtitle = "Ordered by median popularity",
+    x = "Popularity (0–100)", y = NULL
+  ) +
+  theme_metal()
+```
+
+---
+
+# Track Duration
+
+
+## Distribution of Length
+
+```{r hist-duration}
+q75 <- quantile(dane$Duration, 0.75)
+q95 <- quantile(dane$Duration, 0.95)
+
+dane %>%
+  ggplot(aes(x = Duration)) +
+  geom_histogram(breaks = seq(0, 25, 0.5),
+                 fill = "#2C3E50", color = "white", alpha = 0.85) +
+  geom_vline(xintercept = median(dane$Duration),
+             color = "#E74C3C", linetype = "dashed", linewidth = 1) +
+  annotate("text", x = median(dane$Duration) + 0.3,
+           y = 60, label = paste0("Median: ", round(median(dane$Duration), 2), " min"),
+           color = "#E74C3C", hjust = 0, size = 3.8) +
+  labs(title = "Distribution of Metal Track Lengths",
+       x = "Length (minutes)", y = "Number of Tracks") +
+  theme_metal()
+```
+
+As you can see, the median is 4.46 minutes - which is quite a lot for a song overall.
+
+```{r duration-stats}
+dane %>%
+  summarise(
+    Min     = round(min(Duration), 2),
+    Q1      = round(quantile(Duration, 0.25), 2),
+    Median  = round(median(Duration), 2),
+    Mean    = round(mean(Duration), 2),
+    Q3      = round(quantile(Duration, 0.75), 2),
+    Max     = round(max(Duration), 2),
+    SD      = round(sd(Duration), 2)
+  ) %>%
+  kable(caption = "Descriptive Statistics — Track Length (minutes)") %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+
+## Longest and Shortest Tracks
+
+```{r extremes}
+bind_rows(
+  dane %>% arrange(desc(Duration)) %>% slice(1:5) %>% mutate(Category = "Longest"),
+  dane %>% arrange(Duration)       %>% slice(1:5) %>% mutate(Category = "Shortest")
+) %>%
+  select(Category, Artist, Track, Album, Duration) %>%
+  kable(col.names = c("Category","Artist","Track","Album","Length (min)"),
+        caption = "Top 5 Longest and Shortest Tracks") %>%
+  kable_styling(bootstrap_options = c("striped","hover"), full_width = TRUE) %>%
+  pack_rows("Longest", 1, 5) %>%
+  pack_rows("Shortest", 6, 10)
+```
+
+## Duration by Artist
+
+```{r boxplot-duration-artist}
+dane %>%
+  filter(Artist %in% top_artists) %>%
+  mutate(Artist = fct_reorder(Artist, Duration, median)) %>%
+  ggplot(aes(x = Duration, y = Artist)) +
+  geom_boxplot(fill = "#2C3E50", color = "#ECF0F1",
+               outlier.color = "#E74C3C", outlier.size = 2,
+               alpha = 0.85) +
+  labs(
+    title    = "Track Duration — Top 15 Artists",
+    subtitle = "Ordered by median. Noticeable differences between subgenres.",
+    x = "Length (minutes)", y = NULL
+  ) +
+  theme_metal()
+```
+
+Classic heavy metal (Iron Maiden, Judas Priest) tends to feature slightly longer compositions compared to death/thrash metal (Cannibal Corpse, Arch Enemy).
+
+---
+
+# Categorical Variables
+
+## Time Signature
+
+```{r bar-time-sig}
+dane %>%
+  count(Time_Signature) %>%
+  mutate(pct = n / sum(n),
+         Time_Signature = fct_reorder(Time_Signature, n, .desc = TRUE)) %>%
+  ggplot(aes(x = Time_Signature, y = n)) +
+  geom_col(fill = "#2C3E50", alpha = 0.85) +
+  geom_text(aes(label = paste0(n, "\n(", percent(pct, 1), ")")),
+            vjust = -0.3, size = 3.5) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  labs(title = "Distribution of Time Signatures",
+       x = "Time Signature", y = "Number of Tracks") +
+  theme_metal()
+```
+
+Over 95% of tracks are in 4/4 time. Signatures 1 and 5 are experimental outliers.
+
+```{r table-non-standard}
+dane %>%
+  filter(Time_Signature %in% c("1", "5")) %>%
+  select(Artist, Track, Time_Signature, Tempo, Energy) %>%
+  arrange(desc(Time_Signature)) %>%
+  kable(caption = "Tracks with Non-Standard Time Signatures (1/4 and 5/4)") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = TRUE)
+```
+
+
+
+## Mode — Minor vs Major
+
+```{r mode-count}
+dane %>%
+  count(Mode) %>%
+  mutate(pct = percent(n / sum(n), 1)) %>%
+  kable(col.names = c("Mode","Count","Percentage"),
+        caption = "Distribution of Mode") %>%
+  kable_styling(bootstrap_options = c("condensed"), full_width = FALSE)
+```
+
+```{r violin-mode-valence}
+dane %>%
+  ggplot(aes(x = Mode, y = Valence, fill = Mode)) +
+  geom_violin(trim = FALSE, alpha = 0.6, color = NA) +
+  geom_boxplot(width = 0.15, fill = "white", outlier.color = "#7F8C8D") +
+  scale_fill_manual(values = kolory_mode) +
+  stat_summary(fun = mean, geom = "point",
+               shape = 23, size = 3, fill = "white") +
+  labs(
+    title    = "Musical Positivity (Valence) by Mode",
+    subtitle = "Diamond = mean; Major should sound happier — is it?",
+    x = NULL, y = "Valence (0–1)"
+  ) +
+  theme_metal() +
+  theme(legend.position = "none")
+```
+
+Surprisingly little difference — metal music scores low on the Valence scale regardless of mode, highlighting the genre's overall "dark" character.
+
+```{r density-danceability-mode}
+dane %>%
+  ggplot(aes(x = Danceability, fill = Mode)) +
+  geom_density(alpha = 0.5, color = NA) +
+  scale_fill_manual(values = kolory_mode) +
+  labs(
+    title    = "Danceability vs. Mode",
+    subtitle = "Tracks in Major key are slightly more danceable",
+    x = "Danceability", y = "Density", fill = "Mode"
+  ) +
+  theme_metal()
+```
+
+## Key
+
+Now, lets analyze the Key variable. Im interested in whether the artists have their "favorite" key (they play songs in it most often), so I'll go back to the top_artist variable (which shows the artists with the largest number of songs in this ranking) and see if they choose a certain key (or several) most often for their songs.
+
+```{r bar-key}
+dane %>%
+  count(Key) %>%
+  mutate(pct = n / sum(n),
+         Key = fct_reorder(Key, n, .desc = TRUE)) %>%
+  ggplot(aes(x = Key, y = n)) +
+  geom_col(fill = "#2C3E50", alpha = 0.85) +
+  geom_text(aes(label = percent(pct, 1)), vjust = -0.4, size = 3) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "Popularity of Keys in Metal Music",
+       x = "Key", y = "Number of Tracks") +
+  theme_metal()
+```
+
+```{r stacked-key-mode}
+dane %>%
+  count(Key, Mode) %>%
+  group_by(Key) %>%
+  mutate(pct = n / sum(n)) %>%
+  ggplot(aes(x = Key, y = pct, fill = Mode)) +
+  geom_col(position = "stack", alpha = 0.85) +
+  scale_y_continuous(labels = percent_format()) +
+  scale_fill_manual(values = kolory_mode) +
+  labs(
+    title    = "Proportion of Minor/Major Mode by Key",
+    x = "Key", y = "Percentage", fill = "Mode"
+  ) +
+  theme_metal()
+```
+
+You can see that some keys are used much more often for a given scale. (Note that Minor mode dominates in this dataset.).
+
+```{r bar-key-artist, fig.height=8, fig.width=9}
+dane_artist_key <- dane %>%
+  filter(Artist %in% top_artists) %>%
+  count(Artist, Key) %>%
+  group_by(Artist) %>%
+  mutate(pct = n / sum(n)) %>%
+  ungroup() %>%
+  mutate(Artist = fct_reorder(Artist, n, .fun = sum, .desc = TRUE))
+
+dane_artist_key %>%
+  ggplot(aes(y = Artist, x = pct, fill = Key)) +
+  geom_col(alpha = 0.85, color = "white", linewidth = 0.2) +
+  scale_fill_viridis_d(option = "plasma", begin = 0.1, end = 0.9) +
+  scale_x_continuous(labels = percent_format(), expand = c(0, 0)) +
+  labs(
+    title = "Distribution of Keys by Artist (Top 15)",
+    subtitle = "Proportions of different keys used by each artist",
+    x = "Percentage of Tracks", 
+    y = NULL,
+    fill = "Key"
+  ) +
+  theme_metal() +
+  theme(
+    panel.grid.major.y = element_blank(),
+    legend.position = "right",
+    legend.key.size = unit(0.4, "cm")
+  )
+
+```
+As the chart shows, artists dont limit themselves to one or two tones—they reach for a wide range of sounds. However its important to remember that the maximum number of tracks from a single artist in this collection is only 13, which is too small a sample to draw any firm conclusions about individual preferences.
+
+```{r chisq}
+chi <- chisq.test(table(dane$Key, dane$Mode))
+cat(sprintf("Chi-squared test: χ²(%.0f) = %.2f, p = %.4f\n",
+            chi$parameter, chi$statistic, chi$p.value))
+```
+
+p < 0.05 — Mode (Major/Minor) is not independent of Key. Certain keys show a distinct preference for a specific modality.
+
+
+
+---
+
+# Audio Features
+
+## Correlation of Audio Features
+
+```{r corrplot, fig.width=8, fig.height=7}
+macierz_cor <- dane %>%
+  select(Danceability, Energy, Loudness, Speechiness,
+         Acousticness, Instrumentalness, Liveness,
+         Valence, Tempo, Popularity, Duration) %>%
+  cor(method = "spearman")
+
+corrplot(macierz_cor,
+         method   = "color",
+         type     = "upper",
+         order    = "hclust",
+         addCoef.col = "black",
+         number.cex  = 0.65,
+         tl.col   = "black",
+         tl.srt   = 45,
+         col      = colorRampPalette(c("#C0392B","white","#2980B9"))(200),
+         title    = "Spearman Correlation Matrix (Audio Features)",
+         mar      = c(0,0,2,0))
+```
+
+**Strongest Relationships**
+
+| Variable Pair | Correlation | Interpretation |
+|---|---|---|
+| Energy - Loudness | Strong (+) | Loudness equates to energy |
+| Energy - Speechiness | Strong (+) | Interesting.. Lets look on it later |
+| Energy - Acousticness | Strong (−) | Metal tracks are electric, not acoustic |
+| Danceability ↔ Valence | Moderate (+) | Happier tracks tend to  be more danceable |
+| Loudness ↔ Acousticness | Moderate (−) | |
+
+## Distributions of Key Audio Features
+
+```{r density-grid, fig.height=8}
+dane %>%
+  select(Energy, Loudness, Danceability, Valence,
+         Tempo, Instrumentalness, Speechiness, Acousticness) %>%
+  pivot_longer(everything(), names_to = "Feature", values_to = "Value") %>%
+  ggplot(aes(x = Value, fill = Feature)) +
+  geom_density(alpha = 0.75, color = NA) +
+  facet_wrap(~Feature, scales = "free", ncol = 4) +
+  labs(title = "Distributions of Audio Features",
+       x = NULL, y = "Density") +
+  theme_metal() +
+  theme(legend.position = "none",
+        strip.background = element_rect(fill = "#2C3E50", color = NA),
+        strip.text = element_text(color = "white"))
+```
+
+## Energy vs Loudness
+
+```{r scatter-energy-loudness}
+dane %>%
+  ggplot(aes(x = Loudness, y = Energy)) +
+  geom_point(alpha = 0.3, color = "#2C3E50", size = 1.5) +
+  geom_smooth(method = "lm", color = "#E74C3C", se = TRUE) +
+  labs(
+    title    = "Energy vs. Loudness",
+    subtitle = paste0("r = ", round(cor(dane$Energy, dane$Loudness, method = "spearman"), 3)),
+    x = "Loudness (dB)", y = "Energy"
+  ) +
+  theme_metal()
+```
+
+## Speechiness vs Energy 
+
+```{r scatter-speech-energy}
+dane %>%
+  ggplot(aes(x = Speechiness, y = Energy)) +
+  geom_point(alpha = 0.3, color = "#2C3E50", size = 1.5) +
+  geom_smooth(method = "loess", color = "#E74C3C", se = TRUE) +
+  labs(
+    title    = "Speechiness vs. Energy",
+    subtitle = "Does Spotify interpret metal growls as speech?",
+    x = "Speechiness", y = "Energy"
+  ) +
+  theme_metal()
+```
+
+Tracks with slightly higher Speechiness tend to exhibit higher energy. A plausible cause: Spotify's algorithm might classify extreme vocals (growling) as "speech," artificially inflating the Speechiness metric in the most intense recordings.
+
+## Tempo by Key and Mode
+
+```{r boxplot-tempo-key, fig.width=10, fig.height=5}
+dane %>%
+  ggplot(aes(x = Key, y = Tempo, fill = Mode)) +
+  geom_boxplot(position = "dodge", alpha = 0.8,
+               outlier.color = "#7F8C8D", outlier.size = 1) +
+  scale_fill_manual(values = kolory_mode) +
+  labs(
+    title    = "Tempo (BPM) Across Different Keys Grouped by Mode",
+    x = "Key", y = "Tempo (BPM)", fill = "Mode"
+  ) +
+  theme_metal()
+```
+
+There is some variation in tempo across keys and modes, though individual track differences remain substantial.
+
+## Popularity vs Audio Features
+
+```{r popularity-audio, fig.height=7}
+dane %>%
+  select(Popularity, Energy, Danceability, Valence, Loudness, Tempo, Instrumentalness) %>%
+  pivot_longer(-Popularity, names_to = "Feature", values_to = "Value") %>%
+  ggplot(aes(x = Value, y = Popularity)) +
+  geom_point(alpha = 0.2, color = "#2C3E50", size = 1) +
+  geom_smooth(method = "loess", color = "#E74C3C", se = TRUE) +
+  facet_wrap(~Feature, scales = "free_x", ncol = 3) +
+  labs(
+    title    = "Popularity vs. Audio Features",
+    subtitle = "No single audio feature is a strong predictor of popularity",
+    x = NULL, y = "Popularity"
+  ) +
+  theme_metal() +
+  theme(strip.background = element_rect(fill = "#2C3E50", color = NA),
+        strip.text = element_text(color = "white"))
+```
+
+---
+
+# Limitations
+
+- **Sample size**: The dataset contains only 922 tracks and 15 featured artists, which may not fully represent the diversity of the metal genre.
+- **Spotify's audio features**: Metrics like `Speechiness` and `Valence` are algorithmically derived and may not perfectly capture musical nuance (e.g., growling vocals).
+- **Selection bias**: The dataset focuses on "classic" metal bands and may underrepresent newer or more niche subgenres.
+
+# Summary
+
+```{r final-summary}
+dane %>%
+  summarise(
+    `Number of Tracks`    = n(),
+    `Number of Artists`   = n_distinct(Artist),
+    `Number of Albums`    = n_distinct(Album),
+    `Year Range`          = paste0(min(Year), " – ", max(Year)),
+    `Median Popularity`   = median(Popularity),
+    `Median Energy`       = round(median(Energy), 3),
+    `Median Tempo (BPM)`  = round(median(Tempo), 1),
+    `Median Length (min)` = round(median(Duration), 2)
+  ) %>%
+  mutate(across(everything(), as.character)) %>%
+  pivot_longer(everything(), names_to = "Metric", values_to = "Value") %>%
+  kable(caption = "Dataset Summary") %>%
+  kable_styling(bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+```
+
+Heavy metal music stands out on Spotify due to its extremely high energy and loudness, coupled with low danceability and valence (positivity). Its popularity is remarkably stable and independent of release year — classics from the 80s compete directly with new recordings. Subgenres vary in composition length: classic heavy metal plays longer, while death/thrash metal is faster and shorter.
+
+The analysis also reveals that no single audio feature serves as a strong predictor of popularity — success in metal is built over years, driven by quality and fan loyalty.
+
+---
+
+*Project: Exploratory Data Analysis · Kaggle — Classic Metal Dataset · `r format(Sys.Date(), "%B %Y")`*
