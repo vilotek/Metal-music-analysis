@@ -17,3 +17,30 @@ The goal was to understand what makes metal sound like metal in the context of S
 - No single audio feature strongly predicts popularity. Success in metal appears to be driven by factors outside these quantitative descriptors.
 
 ## Repository Structure
+metal-spotify-analysis/
+├── data/ # ClassicMetal.csv (source dataset)
+├── scripts/ # EDA_Metal_Music.Rmd (R Markdown source file)
+├── output/ # EDA_Metal_Music.html (rendered report)
+
+## How to Run
+
+1. Clone the repository.
+2. Open `scripts/EDA_Metal_Music.Rmd` in RStudio.
+3. Install the required packages if you don't have them:
+
+```r
+install.packages(c("dplyr", "ggplot2", "corrplot", "kableExtra", "scales", "tidyr", "forcats", "mice"))
+```
+Click Knit to generate the HTML report.
+
+The rendered report will appear in the output/ directory.
+
+Data Source
+The dataset is publicly available on Kaggle:
+Classic Metal Dataset (https://www.kaggle.com/datasets/thebumpkin/900-classic-heavy-metal-tracks-with-spotify-data)
+
+It contains 922 tracks with their respective Spotify audio features.
+
+
+Author
+Kornel Kopek
