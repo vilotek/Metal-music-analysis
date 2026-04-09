@@ -46,14 +46,14 @@ The rendered report will appear in the output/ directory.
 
 ## Preview
 
-### Release Trends
-![Release trends over time](images/preview1.png)
+**Release Trends**  
+<img src="metal-spotify-analysis/images/preview1.png" alt="Release trends" width="800">
 
-### Artist Popularity
-![Artist populairy chart](images/preview2.png)
+**Artist Popularity**  
+<img src="metal-spotify-analysis/images/preview2.png" alt="Artist popularity" width="800">
 
-### Distribution of Keys by Artist
-![Keys by Artist](images/preview3.png)
+**Distribution of Keys by Artist**  
+<img src="metal-spotify-analysis/images/preview3.png" alt="Keys by artist" width="800">
 
 ## Data Source
 The dataset is publicly available on Kaggle:
