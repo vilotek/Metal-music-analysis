@@ -118,9 +118,6 @@ theme_metal <- function() {
 ```{r braki}
 md.pattern(dane, plot = FALSE)
 
-braki <- colSums(is.na(dane))
-cat("Number of missing values per column:\n")
-
 ```
 
 ```{r summary-table}
