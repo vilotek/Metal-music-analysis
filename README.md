@@ -10,7 +10,7 @@ Spotify quantifies music using features like Valence, Speechiness, and Energy. W
 
 - The Screaming Artifact (Speechiness vs. Energy): Extreme vocal techniques (growling, screaming) lack traditional harmonic pitch contours. Spotify’s speech-detection model frequently mistakes these harsh vocal frequencies and blast beats for spoken word, artificially inflating Speechiness in high-intensity tracks.
 
-- The Valence Paradox: Heavy metal tracks score exceptionally low on Valence (musical positivity) regardless of whether they are in a Major or Minor key. However, for metal listeners, high energy combined with low valence induces catharsis rather than sadness—a nuance algorithm-driven recommendation systems often miss.
+- The Valence Paradox: Heavy metal tracks score exceptionally low on Valence (musical positivity) regardless of whether they are in a Major or Minor key. However, for metal listeners, high energy combined with low valence induces catharsis rather than sadness-a nuance algorithm-driven recommendation systems often miss.
 
 - The "Loudness War" Footprint: Dynamic range analysis across decades clearly maps the shift from 1980s analog mastering to the extreme digital compression peak of the late 1990s and 2000s, reflecting historical production engineering trends.
 
