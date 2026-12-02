@@ -12,11 +12,11 @@ Spotify describes every track with numbers such as Energy, Valence, Speechiness 
 
 - **The Loudness War is easy to see.** Median loudness climbs from about -8.9 dB in the 1970s to about -4.6 dB in the 2000s, and almost all of the jump happens between the 1990s and the 2000s. After that it levels off. Loudness also tells you the era of a track better than most other features: the first PCA component of the audio features, a kind of "intensity" axis, is related to release year too.
 
-- **Old classics are not more popular than newer tracks.** I expected the 1980s legends to dominate, but their median popularity (44) is actually the *lowest* of all decades, while the 2000s and 2010s+ sit at 51–52. The differences are small, but they point the opposite way to the usual "the classics live forever" story.
+- **Old classics are not more popular than newer tracks.** I expected the 1980s legends to dominate, but their median popularity (44) is actually the lowest of all decades, while the 2000s and 2010s+ sit at 51–52. The differences are small, but they point the opposite way to the usual "the classics live forever" story.
 
 - **Who plays matters far more than how it sounds.** All ten audio features together explain only about 12% of the variation in popularity. The artist alone explains roughly 45%. In other words, popularity is a story about the band, not about tempo, energy or mood.
 
-- **The Valence Paradox.** Metal scores low on Valence (the average is about 0.38) whether a track is in a major or a minor key. Major tracks are not any "happier" according to Spotify. Many fans experience high energy with low valence as cathartic rather than sad, which a simple valence score cannot capture. This is my interpretation, not something the data tests.
+- **The Valence Paradox.** Metal scores low on Valence (the average is about 0.38) whether a track is in a major or a minor key. Major tracks are not any "happier" according to Spotify. Many fans experience high energy with low valence as releasing rather than sad, which a simple valence score cannot capture. This is my interpretation, not something the data tests.
 
 - **The Screaming Artifact (maybe).** Speechiness is strongly linked to Energy (Spearman 0.70). One possible reason is that growls, screams and blast beats look like speech to Spotify's model. The dataset cannot prove this, and speechiness stays low for every track (the maximum is 0.49), but it is a good example of why audio features should be read with care.
 
